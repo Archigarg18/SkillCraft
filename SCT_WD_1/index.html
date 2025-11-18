@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WeatherNow App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* ===== Animated Background Gradient ===== */
+    body {
+      background: linear-gradient(-45deg, #60a5fa, #3b82f6, #1e3a8a, #93c5fd);
+      background-size: 400% 400%;
+      animation: gradientShift 12s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* ===== Responsive Navigation ===== */
+    @media (max-width: 640px) {
+      .desktop-nav {
+        display: none;
+      }
+      .mobile-menu-button {
+        display: block;
+      }
+    }
+
+    @media (min-width: 641px) {
+      .mobile-menu-button {
+        display: none;
+      }
+    }
+
+    /* ===== Fade Animation for Weather Result ===== */
+    #output {
+      opacity: 0;
+      transition: opacity 0.6s ease-in-out;
+    }
+
+    #output.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col text-gray-900">
+
+  <!-- ===== Header / Navbar ===== -->
+  <header class="bg-gray-900 text-white shadow-lg">
+    <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+        </svg>
+        <span class="text-xl font-semibold">WeatherNow</span>
+      </div>
+
+      <nav class="desktop-nav flex space-x-6">
+        <a href="#" class="hover:text-blue-300 transition">Home</a>
+        <a href="#" class="hover:text-blue-300 transition">Settings</a>
+        <a href="#" class="hover:text-blue-300 transition">About</a>
+      </nav>
+
+      <button class="mobile-menu-button p-2 focus:outline-none">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Main Section ===== -->
+  <main class="flex-grow flex items-center justify-center p-6">
+    <div class="w-full max-w-2xl text-center bg-white bg-opacity-30 backdrop-blur-md rounded-xl shadow-lg p-8">
+      <h1 class="text-2xl sm:text-3xl text-gray-800 mb-6 leading-relaxed">
+        <span class="text-gray-600">Hello,</span> 
+        <span class="font-semibold">Ready to</span><br/>
+        <span class="text-xl text-gray-700">Know the weather of your City?</span>
+      </h1>
+
+      <div class="flex flex-col sm:flex-row justify-center gap-2 mb-6">
+        <input type="text" id="cityInput" placeholder="Enter city name"
+          class="px-4 py-2 border border-gray-300 rounded w-full sm:max-w-md focus:outline-none focus:ring-2 focus:ring-blue-400" />
+        <button onclick="getWeather()"
+          class="bg-black text-white px-4 py-2 rounded hover:bg-gray-800 transition">Get Weather</button>
+      </div>
+
+      <div id="output" class="hidden mt-6 text-gray-800 text-left bg-gray-100 bg-opacity-80 p-5 rounded-lg shadow flex flex-col sm:flex-row justify-between items-center gap-4">
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="bg-gray-900 py-4 text-center text-gray-300 text-sm">
+    <p>© 2025 WeatherNow App. All rights reserved.</p>
+  </footer>
+
+  <!-- ===== JavaScript ===== -->
+  <script>
+    async function getWeather() {
+      const city = document.getElementById("cityInput").value.trim();
+      const output = document.getElementById("output");
+
+      output.classList.remove("show");
+
+      if (!city) {
+        output.classList.remove("hidden");
+        output.innerHTML = "<p class='text-red-500'>Please enter a city.</p>";
+        requestAnimationFrame(() => output.classList.add("show"));
+        return;
+      }
+
+      output.classList.remove("hidden");
+      output.innerHTML = "<p class='text-gray-600'>Fetching weather data...</p>";
+      requestAnimationFrame(() => output.classList.add("show"));
+
+      try {
+        const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`);
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+          output.innerHTML = "<p class='text-red-500'>City not found. Please try another city.</p>";
+          requestAnimationFrame(() => output.classList.add("show"));
+          return;
+        }
+
+        const { latitude, longitude, name, country, timezone } = geoData.results[0];
+        const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&timezone=${timezone}`);
+        const weatherData = await weatherRes.json();
+
+        const temp = weatherData.current_weather.temperature;
+        const time = weatherData.current_weather.time;
+        const iconUrl = "https://cdn-icons-png.flaticon.com/512/1163/1163661.png"; 
+
+        output.innerHTML = `
+          <div class="flex-1">
+            <p class="text-gray-700 text-lg font-medium">${name}, <span class="text-black">${country}</span></p>
+            <p class="text-sm text-gray-600">${time}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <p class="text-3xl font-bold">${temp}°C</p>
+            <img src="${iconUrl}" alt="weather" class="w-12 h-12" />
+          </div>
+        `;
+        requestAnimationFrame(() => output.classList.add("show"));
+
+      } catch (error) {
+        output.innerHTML = "<p class='text-red-500'>Error fetching weather data. Please try again later.</p>";
+        console.error(error);
+        requestAnimationFrame(() => output.classList.add("show"));
+      }
+    }
+
+    document.querySelector('.mobile-menu-button').addEventListener('click', function() {
+      alert("Mobile menu would open here in a full implementation");
+    });
+  </script>
+</body>
+</html>
